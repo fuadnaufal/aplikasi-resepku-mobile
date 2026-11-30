@@ -109,22 +109,72 @@ export const DetailScreen: React.FC = () => {
     }
   };
 
-  // Fitur Audio: Pemandu Suara Memasak Bahasa Indonesia menggunakan expo-speech
-  const handleToggleSpeech = () => {
+  // Fitur Audio: Pemandu Suara Perempuan Bahasa Indonesia menggunakan expo-speech
+  const handleToggleSpeech = async () => {
     if (isSpeaking) {
       Speech.stop();
       setIsSpeaking(false);
-    } else {
-      if (!meal?.strInstructions) return;
-      setIsSpeaking(true);
-      Speech.speak(meal.strInstructions, {
-        language: 'id-ID', // Bahasa Indonesia
-        pitch: 1.0,
-        rate: 0.95,
-        onDone: () => setIsSpeaking(false),
-        onError: () => setIsSpeaking(false),
-      });
+      return;
     }
+
+    if (!meal?.strInstructions) return;
+
+    // 1. Ambil semua daftar suara berbahasa Indonesia yang tersedia
+    const voices = await Speech.getAvailableVoicesAsync();
+    const indoVoices = voices.filter(
+      (v) =>
+        v.language.toLowerCase().includes('id-id') ||
+        v.language.toLowerCase().includes('id_id') ||
+        v.language.toLowerCase() === 'id'
+    );
+
+    // 2. Filter prioritas suara perempuan & kecualikan suara laki-laki
+    const femaleKeywords = [
+      'google bahasa indonesia',
+      'gadis',
+      'damayanti',
+      'female',
+      'idd',
+      'ide',
+      'dfz',
+    ];
+    const maleKeywords = ['ardi', 'male', 'idc'];
+
+    const femaleIndoVoice =
+      indoVoices.find((v) =>
+        femaleKeywords.some(
+          (kw) =>
+            v.name.toLowerCase().includes(kw) ||
+            v.identifier.toLowerCase().includes(kw)
+        )
+      ) ||
+      indoVoices.find(
+        (v) =>
+          !maleKeywords.some(
+            (kw) =>
+              v.name.toLowerCase().includes(kw) ||
+              v.identifier.toLowerCase().includes(kw)
+          )
+      ) ||
+      indoVoices[0];
+
+    // 3. Susun teks langkah memasak dengan jeda titik
+    const steps = getCleanInstructions();
+    const speechText =
+      steps.length > 0
+        ? steps.map((step, idx) => `Langkah ${idx + 1}. ${step}`).join('. ')
+        : meal.strInstructions;
+
+    setIsSpeaking(true);
+    Speech.speak(speechText, {
+      language: 'id-ID',
+      voice: femaleIndoVoice?.identifier,
+      pitch: 1.05, // Nada sedikit lebih tinggi agar karakter suara perempuan lebih lembut
+      rate: 0.95,
+      onDone: () => setIsSpeaking(false),
+      onStopped: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
   };
 
   const getCleanInstructions = (): string[] => {
@@ -280,7 +330,7 @@ export const DetailScreen: React.FC = () => {
                   style={{ marginRight: 6 }}
                 />
                 <Text style={[styles.audioButtonText, isSpeaking && styles.audioButtonTextActive]}>
-                  {isSpeaking ? 'Hentikan Suara' : 'Dengar Panduan Suara'}
+                  {isSpeaking ? 'Hentikan' : 'Dengarkan'}
                 </Text>
               </TouchableOpacity>
             </View>
