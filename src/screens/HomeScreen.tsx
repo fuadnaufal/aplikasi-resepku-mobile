@@ -1,5 +1,3 @@
-import { useRouter } from 'expo-router';
-
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
@@ -9,11 +7,12 @@ import {
   StyleSheet,
   TouchableOpacity,
   RefreshControl,
-  SafeAreaView,
   Keyboard,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 import { Meal } from '../types';
 import {
   searchMeals,
@@ -27,15 +26,16 @@ import ErrorView from '../components/ErrorView';
 
 export const HomeScreen: React.FC = () => {
   const router = useRouter();
+  const { colors } = useTheme();
+
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [selectedCategory, setSelectedCategory] = useState<string>('Ayam'); // Default kategori masakan Indonesia
+  const [selectedCategory, setSelectedCategory] = useState<string>('Ayam');
   const [categories, setCategories] = useState<string[]>([]);
   const [recipes, setRecipes] = useState<Meal[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  // Muat daftar kategori
   useEffect(() => {
     const fetchCats = async () => {
       try {
@@ -48,7 +48,6 @@ export const HomeScreen: React.FC = () => {
     fetchCats();
   }, []);
 
-  // Muat data resep masakan Indonesia
   const loadRecipes = useCallback(
     async (isPullRefresh: boolean = false) => {
       if (isPullRefresh) {
@@ -110,13 +109,22 @@ export const HomeScreen: React.FC = () => {
 
   const renderHeader = () => (
     <View style={styles.headerComponent}>
-      {/* Kolom Pencarian Resep Indonesia */}
-      <View style={styles.searchContainer}>
-        <Ionicons name="search" size={20} color={COLORS.textMuted} style={styles.searchIcon} />
+      <View
+        style={[
+          styles.searchContainer,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Ionicons
+          name="search"
+          size={20}
+          color={colors.textMuted}
+          style={styles.searchIcon}
+        />
         <TextInput
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: colors.textPrimary }]}
           placeholder="Cari masakan Indonesia (cth: Rendang, Ayam Betutu)..."
-          placeholderTextColor={COLORS.textMuted}
+          placeholderTextColor={colors.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
           onSubmitEditing={handleSearchSubmit}
@@ -125,14 +133,15 @@ export const HomeScreen: React.FC = () => {
         />
         {searchQuery.length > 0 && (
           <TouchableOpacity onPress={handleClearSearch} style={styles.clearButton}>
-            <Ionicons name="close-circle" size={18} color={COLORS.textMuted} />
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
           </TouchableOpacity>
         )}
       </View>
 
-      {/* Scope 4: Filter Kategori Masakan Indonesia */}
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Kategori Masakan</Text>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
+          Kategori Masakan
+        </Text>
       </View>
       <CategoryChips
         categories={categories}
@@ -141,12 +150,14 @@ export const HomeScreen: React.FC = () => {
       />
 
       <View style={[styles.sectionHeader, { marginTop: 8 }]}>
-        <Text style={styles.sectionTitle}>
+        <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
           {searchQuery
             ? `Hasil Pencarian: "${searchQuery}"`
             : `Katalog Resep (${selectedCategory === 'All' ? 'Semua Kategori' : selectedCategory})`}
         </Text>
-        <Text style={styles.resultCount}>{recipes.length} Resep Masakan</Text>
+        <Text style={[styles.resultCount, { color: colors.textSecondary }]}>
+          {recipes.length} Resep Masakan
+        </Text>
       </View>
     </View>
   );
@@ -155,9 +166,11 @@ export const HomeScreen: React.FC = () => {
     if (isLoading) return null;
     return (
       <View style={styles.emptyContainer}>
-        <Ionicons name="restaurant-outline" size={48} color={COLORS.textMuted} />
-        <Text style={styles.emptyTitle}>Resep Masakan Tidak Ditemukan</Text>
-        <Text style={styles.emptySubtitle}>
+        <Ionicons name="restaurant-outline" size={48} color={colors.textMuted} />
+        <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+          Resep Masakan Tidak Ditemukan
+        </Text>
+        <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
           Silakan coba kata kunci lain atau pilih kategori masakan yang berbeda.
         </Text>
       </View>
@@ -165,15 +178,27 @@ export const HomeScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.topBar}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <View
+        style={[
+          styles.topBar,
+          { backgroundColor: colors.card, borderBottomColor: colors.border },
+        ]}
+      >
         <View style={styles.brandContainer}>
-          <Ionicons name="flame" size={26} color={COLORS.primary} style={{ marginRight: 6 }} />
-          <Text style={styles.brandTitle}>
-            Resep<Text style={{ color: COLORS.primary }}>KU</Text>
+          <Ionicons
+            name="flame"
+            size={26}
+            color={colors.primary}
+            style={{ marginRight: 6 }}
+          />
+          <Text style={[styles.brandTitle, { color: colors.textPrimary }]}>
+            Resep<Text style={{ color: colors.primary }}>KU</Text>
           </Text>
         </View>
-        <Text style={styles.brandTagline}>Katalog Resep Kuliner Indonesia</Text>
+        <Text style={[styles.brandTagline, { color: colors.textSecondary }]}>
+          Katalog Resep Kuliner Indonesia
+        </Text>
       </View>
 
       {isLoading && !isRefreshing ? (
@@ -199,8 +224,8 @@ export const HomeScreen: React.FC = () => {
             <RefreshControl
               refreshing={isRefreshing}
               onRefresh={() => loadRecipes(true)}
-              colors={[COLORS.primary]}
-              tintColor={COLORS.primary}
+              colors={[colors.primary]}
+              tintColor={colors.primary}
             />
           }
         />
@@ -214,15 +239,12 @@ export default HomeScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   topBar: {
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 8,
-    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   brandContainer: {
     flexDirection: 'row',
@@ -231,12 +253,10 @@ const styles = StyleSheet.create({
   brandTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.textPrimary,
     letterSpacing: 0.5,
   },
   brandTagline: {
     fontSize: 12,
-    color: COLORS.textSecondary,
     marginTop: 2,
   },
   listContent: {
@@ -248,17 +268,11 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
     borderRadius: 14,
     marginHorizontal: 16,
     paddingHorizontal: 14,
     height: 48,
     borderWidth: 1,
-    borderColor: COLORS.border,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
     elevation: 2,
   },
   searchIcon: {
@@ -267,7 +281,6 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 14,
-    color: COLORS.textPrimary,
   },
   clearButton: {
     padding: 4,
@@ -283,11 +296,9 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   resultCount: {
     fontSize: 13,
-    color: COLORS.textSecondary,
     fontWeight: '500',
   },
   emptyContainer: {
@@ -299,12 +310,10 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: COLORS.textPrimary,
     marginTop: 12,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: COLORS.textSecondary,
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 18,

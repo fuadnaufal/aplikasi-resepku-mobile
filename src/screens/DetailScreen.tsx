@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useShopping } from '../context/ShoppingContext';
 import {
   View,
   Text,
@@ -77,6 +78,17 @@ export const DetailScreen: React.FC = () => {
   const handleToggleFavorite = async () => {
     if (!meal) return;
     await toggleFavorite(meal);
+  };
+
+  const { addIngredientsFromMeal } = useShopping();
+
+  const handleAddToShoppingList = async () => {
+    if (!meal || ingredients.length === 0) return;
+    const count = await addIngredientsFromMeal(meal.strMeal, ingredients);
+    Alert.alert(
+      'Ditambahkan ke Daftar Belanja 🛒',
+      `${count} bahan untuk "${meal.strMeal}" berhasil dimasukkan ke tab Belanja.`
+    );
   };
 
   // Scope 5: Salin bahan ke clipboard menggunakan expo-clipboard
@@ -266,27 +278,43 @@ export const DetailScreen: React.FC = () => {
                 <Text style={styles.sectionSubtitle}>{ingredients.length} Bahan dibutuhkan</Text>
               </View>
 
-              {/* Tombol Salin Bahan ke Clipboard */}
-              <TouchableOpacity
-                style={[styles.copyButton, copiedFeedback && styles.copyButtonActive]}
-                onPress={handleCopyIngredients}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name={copiedFeedback ? 'checkmark-circle' : 'copy-outline'}
-                  size={16}
-                  color={copiedFeedback ? '#FFFFFF' : COLORS.primary}
-                  style={{ marginRight: 6 }}
-                />
-                <Text
-                  style={[
-                    styles.copyButtonText,
-                    copiedFeedback && styles.copyButtonTextActive,
-                  ]}
+              {/* Tombol Tambah ke Belanja & Salin Bahan */}
+              <View style={{ flexDirection: 'row', gap: 6 }}>
+                <TouchableOpacity
+                  style={styles.copyButton}
+                  onPress={handleAddToShoppingList}
+                  activeOpacity={0.8}
                 >
-                  {copiedFeedback ? 'Tersalin!' : 'Salin Bahan'}
-                </Text>
-              </TouchableOpacity>
+                  <Ionicons
+                    name="cart-outline"
+                    size={16}
+                    color={COLORS.primary}
+                    style={{ marginRight: 4 }}
+                  />
+                  <Text style={styles.copyButtonText}>+ Belanja</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.copyButton, copiedFeedback && styles.copyButtonActive]}
+                  onPress={handleCopyIngredients}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={copiedFeedback ? 'checkmark-circle' : 'copy-outline'}
+                    size={16}
+                    color={copiedFeedback ? '#FFFFFF' : COLORS.primary}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text
+                    style={[
+                      styles.copyButtonText,
+                      copiedFeedback && styles.copyButtonTextActive,
+                    ]}
+                  >
+                    {copiedFeedback ? 'Tersalin!' : 'Salin Bahan'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
             </View>
 
             {/* List Bahan */}
@@ -348,22 +376,24 @@ export const DetailScreen: React.FC = () => {
           </View>
 
           {/* Scope 2: Tombol Tonton di YouTube (expo-linking) */}
-          {meal?.strYoutube ? (
-            <TouchableOpacity
-              style={styles.youtubeButton}
-              onPress={handleOpenYoutube}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="logo-youtube" size={24} color="#FFFFFF" style={{ marginRight: 10 }} />
-              <View>
-                <Text style={styles.youtubeButtonTitle}>Tonton di YouTube</Text>
-                <Text style={styles.youtubeButtonSub}>Tonton video tutorial memasak di YouTube</Text>
-              </View>
-            </TouchableOpacity>
-          ) : null}
-        </ScrollView>
+          {
+            meal?.strYoutube ? (
+              <TouchableOpacity
+                style={styles.youtubeButton}
+                onPress={handleOpenYoutube}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="logo-youtube" size={24} color="#FFFFFF" style={{ marginRight: 10 }} />
+                <View>
+                  <Text style={styles.youtubeButtonTitle}>Tonton di YouTube</Text>
+                  <Text style={styles.youtubeButtonSub}>Tonton video tutorial memasak di YouTube</Text>
+                </View>
+              </TouchableOpacity>
+            ) : null
+          }
+        </ScrollView >
       )}
-    </SafeAreaView>
+    </SafeAreaView >
   );
 };
 

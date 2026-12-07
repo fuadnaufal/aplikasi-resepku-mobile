@@ -4,13 +4,13 @@ import {
   Text,
   FlatList,
   StyleSheet,
-  SafeAreaView,
   TouchableOpacity,
   Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../context/ThemeContext';
 import { Meal } from '../types';
 import { useFavorites } from '../context/FavoritesContext';
 import RecipeCard from '../components/RecipeCard';
@@ -18,6 +18,7 @@ import LoadingView from '../components/LoadingView';
 
 export const FavoritesScreen: React.FC = () => {
   const router = useRouter();
+  const { colors } = useTheme();
   const { favorites, isLoading, removeFavorite } = useFavorites();
 
   const handleRecipePress = (meal: Meal) => {
@@ -47,17 +48,33 @@ export const FavoritesScreen: React.FC = () => {
 
   const renderHeader = () => (
     <View style={styles.headerInfo}>
-      {/* Banner Edukasi Penyimpanan Lokal (Mitigasi Risiko 3) */}
-      <View style={styles.storageBanner}>
-        <Ionicons name="information-circle-outline" size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
-        <Text style={styles.storageBannerText}>
+      <View
+        style={[
+          styles.storageBanner,
+          {
+            backgroundColor: colors.primaryLight,
+            borderColor: colors.primary,
+          },
+        ]}
+      >
+        <Ionicons
+          name="information-circle-outline"
+          size={20}
+          color={colors.primary}
+          style={{ marginRight: 8 }}
+        />
+        <Text style={[styles.storageBannerText, { color: colors.primaryDark }]}>
           Resep tersimpan secara lokal di perangkat Anda (AsyncStorage) dan dapat diakses kapan saja tanpa perlu internet atau login.
         </Text>
       </View>
 
       <View style={styles.listHeaderRow}>
-        <Text style={styles.listTitle}>Daftar Resep Tersimpan</Text>
-        <Text style={styles.itemCount}>{favorites.length} Resep</Text>
+        <Text style={[styles.listTitle, { color: colors.textPrimary }]}>
+          Daftar Resep Tersimpan
+        </Text>
+        <Text style={[styles.itemCount, { color: colors.textSecondary }]}>
+          {favorites.length} Resep
+        </Text>
       </View>
     </View>
   );
@@ -66,19 +83,31 @@ export const FavoritesScreen: React.FC = () => {
     if (isLoading) return null;
     return (
       <View style={styles.emptyContainer}>
-        <View style={styles.emptyIconCircle}>
-          <Ionicons name="heart-outline" size={48} color={COLORS.textMuted} />
+        <View
+          style={[
+            styles.emptyIconCircle,
+            { backgroundColor: colors.card, borderColor: colors.border },
+          ]}
+        >
+          <Ionicons name="heart-outline" size={48} color={colors.textMuted} />
         </View>
-        <Text style={styles.emptyTitle}>Belum Ada Resep Tersimpan</Text>
-        <Text style={styles.emptySubtitle}>
+        <Text style={[styles.emptyTitle, { color: colors.textPrimary }]}>
+          Belum Ada Resep Tersimpan
+        </Text>
+        <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
           Tekan tombol Simpan pada masakan Indonesia yang Anda sukai agar tersimpan di sini dan mudah diakses saat belanja atau memasak.
         </Text>
         <TouchableOpacity
-          style={styles.exploreButton}
+          style={[styles.exploreButton, { backgroundColor: colors.primary }]}
           onPress={() => router.push('/')}
           activeOpacity={0.8}
         >
-          <Ionicons name="compass-outline" size={18} color="#FFFFFF" style={{ marginRight: 6 }} />
+          <Ionicons
+            name="compass-outline"
+            size={18}
+            color="#FFFFFF"
+            style={{ marginRight: 6 }}
+          />
           <Text style={styles.exploreButtonText}>Jelajahi Resep Masakan</Text>
         </TouchableOpacity>
       </View>
@@ -86,10 +115,19 @@ export const FavoritesScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.topBar}>
-        <Text style={styles.screenTitle}>Favorit Saya</Text>
-        <Text style={styles.screenSub}>Koleksi resep masakan Nusantara yang Anda simpan</Text>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <View
+        style={[
+          styles.topBar,
+          { backgroundColor: colors.card, borderBottomColor: colors.border },
+        ]}
+      >
+        <Text style={[styles.screenTitle, { color: colors.textPrimary }]}>
+          Favorit Saya
+        </Text>
+        <Text style={[styles.screenSub, { color: colors.textSecondary }]}>
+          Koleksi resep masakan Nusantara yang Anda simpan
+        </Text>
       </View>
 
       {isLoading ? (
@@ -121,24 +159,19 @@ export default FavoritesScreen;
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: COLORS.background,
   },
   topBar: {
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 10,
-    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   screenTitle: {
     fontSize: 22,
     fontWeight: '800',
-    color: COLORS.textPrimary,
   },
   screenSub: {
     fontSize: 12,
-    color: COLORS.textSecondary,
     marginTop: 2,
   },
   listContent: {
@@ -152,17 +185,14 @@ const styles = StyleSheet.create({
   storageBanner: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.primaryLight,
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: '#FED7AA',
     marginBottom: 14,
   },
   storageBannerText: {
     flex: 1,
     fontSize: 12,
-    color: COLORS.primaryDark,
     lineHeight: 16,
     fontWeight: '500',
   },
@@ -175,12 +205,10 @@ const styles = StyleSheet.create({
   listTitle: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   itemCount: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.textSecondary,
   },
   emptyContainer: {
     alignItems: 'center',
@@ -192,7 +220,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
@@ -200,11 +228,9 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: '700',
-    color: COLORS.textPrimary,
   },
   emptySubtitle: {
     fontSize: 13,
-    color: COLORS.textSecondary,
     textAlign: 'center',
     marginTop: 8,
     lineHeight: 18,
@@ -213,15 +239,10 @@ const styles = StyleSheet.create({
   exploreButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.primary,
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderRadius: 24,
     marginTop: 20,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
     elevation: 3,
   },
   exploreButtonText: {
