@@ -47,6 +47,6 @@ const styles = StyleSheet.create({
   appContainer: {
     flex: 1,
     width: '100%',
-    maxWidth: 600,
+    maxWidth: 1140,
   },
 });
