@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useShopping } from '../context/ShoppingContext';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useResponsive } from '../hooks/useResponsive';
 import {
   View,
   Text,
@@ -7,7 +9,6 @@ import {
   ScrollView,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   Alert,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -33,6 +34,8 @@ export const DetailScreen: React.FC = () => {
     mealSummary?: string;
   }>();
   const { isFavorite, toggleFavorite } = useFavorites();
+  const { heroHeight, isWideScreen, scaleFont } = useResponsive();
+  const { addIngredientsFromMeal } = useShopping();
 
   const parsedSummary: Meal | null = React.useMemo(() => {
     if (!mealSummary) return null;
@@ -80,8 +83,7 @@ export const DetailScreen: React.FC = () => {
     await toggleFavorite(meal);
   };
 
-  const { addIngredientsFromMeal } = useShopping();
-
+  // Tambah bahan ke daftar belanja
   const handleAddToShoppingList = async () => {
     if (!meal || ingredients.length === 0) return;
     const count = await addIngredientsFromMeal(meal.strMeal, ingredients);
@@ -131,7 +133,6 @@ export const DetailScreen: React.FC = () => {
 
     if (!meal?.strInstructions) return;
 
-    // 1. Ambil semua daftar suara berbahasa Indonesia yang tersedia
     const voices = await Speech.getAvailableVoicesAsync();
     const indoVoices = voices.filter(
       (v) =>
@@ -140,7 +141,6 @@ export const DetailScreen: React.FC = () => {
         v.language.toLowerCase() === 'id'
     );
 
-    // 2. Filter prioritas suara perempuan & kecualikan suara laki-laki
     const femaleKeywords = [
       'google bahasa indonesia',
       'gadis',
@@ -170,7 +170,6 @@ export const DetailScreen: React.FC = () => {
       ) ||
       indoVoices[0];
 
-    // 3. Susun teks langkah memasak dengan jeda titik
     const steps = getCleanInstructions();
     const speechText =
       steps.length > 0
@@ -181,7 +180,7 @@ export const DetailScreen: React.FC = () => {
     Speech.speak(speechText, {
       language: 'id-ID',
       voice: femaleIndoVoice?.identifier,
-      pitch: 1.05, // Nada sedikit lebih tinggi agar karakter suara perempuan lebih lembut
+      pitch: 1.05,
       rate: 0.95,
       onDone: () => setIsSpeaking(false),
       onStopped: () => setIsSpeaking(false),
@@ -203,7 +202,13 @@ export const DetailScreen: React.FC = () => {
       <View style={styles.headerBar}>
         <TouchableOpacity
           style={styles.backButton}
-          onPress={() => router.back()}
+          onPress={() => {
+            if (router.canGoBack()) {
+              router.back();
+            } else {
+              router.replace('/');
+            }
+          }}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
         >
           <Ionicons name="chevron-back" size={24} color={COLORS.textPrimary} />
@@ -237,7 +242,7 @@ export const DetailScreen: React.FC = () => {
           showsVerticalScrollIndicator={false}
         >
           {/* Foto Masakan Indonesia */}
-          <View style={styles.imageWrapper}>
+          <View style={[styles.imageWrapper, { height: heroHeight }]}>
             <Image
               source={{ uri: meal?.strMealThumb }}
               style={styles.heroImage}
@@ -253,7 +258,9 @@ export const DetailScreen: React.FC = () => {
 
           {/* Info Masakan */}
           <View style={styles.infoSection}>
-            <Text style={styles.mealTitle}>{meal?.strMeal}</Text>
+            <Text style={[styles.mealTitle, { fontSize: scaleFont(22) }]}>
+              {meal?.strMeal}
+            </Text>
             <View style={styles.metaRow}>
               {meal?.strCategory ? (
                 <View style={styles.chipTag}>
@@ -270,130 +277,135 @@ export const DetailScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Scope 5: Bahan dan Takaran + Tombol Salin */}
-          <View style={styles.cardSection}>
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <Text style={styles.sectionTitle}>Bahan dan Takaran</Text>
-                <Text style={styles.sectionSubtitle}>{ingredients.length} Bahan dibutuhkan</Text>
+          {/* Pembungkus Responsif: 2 Kolom di Tablet/Desktop, 1 Kolom di HP */}
+          <View
+            style={
+              isWideScreen
+                ? { flexDirection: 'row', alignItems: 'flex-start', paddingHorizontal: 7 }
+                : undefined
+            }
+          >
+            {/* Card 1: Bahan dan Takaran + Tombol Belanja & Salin */}
+            <View style={[styles.cardSection, isWideScreen && { flex: 1, marginHorizontal: 7 }]}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={styles.sectionTitle}>Bahan dan Takaran</Text>
+                  <Text style={styles.sectionSubtitle}>{ingredients.length} Bahan dibutuhkan</Text>
+                </View>
+
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <TouchableOpacity
+                    style={styles.copyButton}
+                    onPress={handleAddToShoppingList}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name="cart-outline"
+                      size={16}
+                      color={COLORS.primary}
+                      style={{ marginRight: 4 }}
+                    />
+                    <Text style={styles.copyButtonText}>+ Belanja</Text>
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    style={[styles.copyButton, copiedFeedback && styles.copyButtonActive]}
+                    onPress={handleCopyIngredients}
+                    activeOpacity={0.8}
+                  >
+                    <Ionicons
+                      name={copiedFeedback ? 'checkmark-circle' : 'copy-outline'}
+                      size={16}
+                      color={copiedFeedback ? '#FFFFFF' : COLORS.primary}
+                      style={{ marginRight: 6 }}
+                    />
+                    <Text
+                      style={[
+                        styles.copyButtonText,
+                        copiedFeedback && styles.copyButtonTextActive,
+                      ]}
+                    >
+                      {copiedFeedback ? 'Tersalin!' : 'Salin Bahan'}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
-              {/* Tombol Tambah ke Belanja & Salin Bahan */}
-              <View style={{ flexDirection: 'row', gap: 6 }}>
-                <TouchableOpacity
-                  style={styles.copyButton}
-                  onPress={handleAddToShoppingList}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name="cart-outline"
-                    size={16}
-                    color={COLORS.primary}
-                    style={{ marginRight: 4 }}
-                  />
-                  <Text style={styles.copyButtonText}>+ Belanja</Text>
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  style={[styles.copyButton, copiedFeedback && styles.copyButtonActive]}
-                  onPress={handleCopyIngredients}
-                  activeOpacity={0.8}
-                >
-                  <Ionicons
-                    name={copiedFeedback ? 'checkmark-circle' : 'copy-outline'}
-                    size={16}
-                    color={copiedFeedback ? '#FFFFFF' : COLORS.primary}
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text
+              {/* List Bahan */}
+              <View style={styles.ingredientsList}>
+                {ingredients.map((item, index) => (
+                  <View
+                    key={index}
                     style={[
-                      styles.copyButtonText,
-                      copiedFeedback && styles.copyButtonTextActive,
+                      styles.ingredientRow,
+                      index % 2 === 0 ? styles.rowEven : styles.rowOdd,
                     ]}
                   >
-                    {copiedFeedback ? 'Tersalin!' : 'Salin Bahan'}
+                    <View style={styles.ingredientLeft}>
+                      <View style={styles.bulletDot} />
+                      <Text style={styles.ingredientName}>{item.ingredient}</Text>
+                    </View>
+                    <Text style={styles.ingredientMeasure}>{item.measure}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+
+            {/* Card 2: Langkah Memasak + Fitur Audio */}
+            <View style={[styles.cardSection, isWideScreen && { flex: 1.3, marginHorizontal: 7 }]}>
+              <View style={styles.sectionHeaderRow}>
+                <View style={{ flex: 1, paddingRight: 8 }}>
+                  <Text style={styles.sectionTitle}>Langkah Memasak</Text>
+                  <Text style={styles.sectionSubtitle}>Panduan memasak langkah demi langkah</Text>
+                </View>
+
+                <TouchableOpacity
+                  style={[styles.audioButton, isSpeaking && styles.audioButtonActive]}
+                  onPress={handleToggleSpeech}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={isSpeaking ? 'pause-circle' : 'volume-high-outline'}
+                    size={18}
+                    color={isSpeaking ? '#FFFFFF' : COLORS.primary}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text style={[styles.audioButtonText, isSpeaking && styles.audioButtonTextActive]}>
+                    {isSpeaking ? 'Hentikan' : 'Dengarkan'}
                   </Text>
                 </TouchableOpacity>
               </View>
-            </View>
 
-            {/* List Bahan */}
-            <View style={styles.ingredientsList}>
-              {ingredients.map((item, index) => (
-                <View
-                  key={index}
-                  style={[
-                    styles.ingredientRow,
-                    index % 2 === 0 ? styles.rowEven : styles.rowOdd,
-                  ]}
-                >
-                  <View style={styles.ingredientLeft}>
-                    <View style={styles.bulletDot} />
-                    <Text style={styles.ingredientName}>{item.ingredient}</Text>
+              <View style={styles.instructionsContainer}>
+                {getCleanInstructions().map((step, idx) => (
+                  <View key={idx} style={styles.stepItem}>
+                    <View style={styles.stepNumberBadge}>
+                      <Text style={styles.stepNumberText}>{idx + 1}</Text>
+                    </View>
+                    <Text style={styles.stepText}>{step}</Text>
                   </View>
-                  <Text style={styles.ingredientMeasure}>{item.measure}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          {/* Langkah Memasak + Fitur Audio */}
-          <View style={styles.cardSection}>
-            <View style={styles.sectionHeaderRow}>
-              <View>
-                <Text style={styles.sectionTitle}>Langkah Memasak</Text>
-                <Text style={styles.sectionSubtitle}>Panduan memasak langkah demi langkah</Text>
+                ))}
               </View>
-
-              {/* Fitur Audio Bahasa Indonesia (expo-speech) */}
-              <TouchableOpacity
-                style={[styles.audioButton, isSpeaking && styles.audioButtonActive]}
-                onPress={handleToggleSpeech}
-                activeOpacity={0.8}
-              >
-                <Ionicons
-                  name={isSpeaking ? 'pause-circle' : 'volume-high-outline'}
-                  size={18}
-                  color={isSpeaking ? '#FFFFFF' : COLORS.primary}
-                  style={{ marginRight: 6 }}
-                />
-                <Text style={[styles.audioButtonText, isSpeaking && styles.audioButtonTextActive]}>
-                  {isSpeaking ? 'Hentikan' : 'Dengarkan'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.instructionsContainer}>
-              {getCleanInstructions().map((step, idx) => (
-                <View key={idx} style={styles.stepItem}>
-                  <View style={styles.stepNumberBadge}>
-                    <Text style={styles.stepNumberText}>{idx + 1}</Text>
-                  </View>
-                  <Text style={styles.stepText}>{step}</Text>
-                </View>
-              ))}
             </View>
           </View>
 
           {/* Scope 2: Tombol Tonton di YouTube (expo-linking) */}
-          {
-            meal?.strYoutube ? (
-              <TouchableOpacity
-                style={styles.youtubeButton}
-                onPress={handleOpenYoutube}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="logo-youtube" size={24} color="#FFFFFF" style={{ marginRight: 10 }} />
-                <View>
-                  <Text style={styles.youtubeButtonTitle}>Tonton di YouTube</Text>
-                  <Text style={styles.youtubeButtonSub}>Tonton video tutorial memasak di YouTube</Text>
-                </View>
-              </TouchableOpacity>
-            ) : null
-          }
-        </ScrollView >
+          {meal?.strYoutube ? (
+            <TouchableOpacity
+              style={styles.youtubeButton}
+              onPress={handleOpenYoutube}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="logo-youtube" size={24} color="#FFFFFF" style={{ marginRight: 10 }} />
+              <View>
+                <Text style={styles.youtubeButtonTitle}>Tonton di YouTube</Text>
+                <Text style={styles.youtubeButtonSub}>Tonton video tutorial memasak di YouTube</Text>
+              </View>
+            </TouchableOpacity>
+          ) : null}
+        </ScrollView>
       )}
-    </SafeAreaView >
+    </SafeAreaView>
   );
 };
 

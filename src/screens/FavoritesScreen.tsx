@@ -1,4 +1,5 @@
 import React from 'react';
+import { useResponsive } from '../hooks/useResponsive';
 import {
   View,
   Text,
@@ -20,6 +21,7 @@ export const FavoritesScreen: React.FC = () => {
   const router = useRouter();
   const { colors } = useTheme();
   const { favorites, isLoading, removeFavorite } = useFavorites();
+  const { numColumns } = useResponsive();
 
   const handleRecipePress = (meal: Meal) => {
     router.push({
@@ -134,15 +136,19 @@ export const FavoritesScreen: React.FC = () => {
         <LoadingView message="Memuat resep favorit tersimpan..." />
       ) : (
         <FlatList
+          key={`fav-grid-${numColumns}`}
           data={favorites}
+          numColumns={numColumns}
           keyExtractor={(item) => String(item.idMeal)}
           renderItem={({ item }) => (
-            <RecipeCard
-              meal={item}
-              onPress={() => handleRecipePress(item)}
-              showDelete={true}
-              onDelete={() => handleConfirmDelete(item)}
-            />
+            <View style={{ flex: 1 / numColumns }}>
+              <RecipeCard
+                meal={item}
+                onPress={() => handleRecipePress(item)}
+                showDelete={true}
+                onDelete={() => handleConfirmDelete(item)}
+              />
+            </View>
           )}
           ListHeaderComponent={renderHeader}
           ListEmptyComponent={renderEmptyComponent}

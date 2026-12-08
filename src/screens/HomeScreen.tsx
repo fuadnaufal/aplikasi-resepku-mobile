@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { useResponsive } from '../hooks/useResponsive';
 import {
   View,
   Text,
@@ -27,6 +28,7 @@ import ErrorView from '../components/ErrorView';
 export const HomeScreen: React.FC = () => {
   const router = useRouter();
   const { colors } = useTheme();
+  const { numColumns } = useResponsive();
 
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('Ayam');
@@ -78,7 +80,11 @@ export const HomeScreen: React.FC = () => {
   );
 
   useEffect(() => {
-    loadRecipes();
+    const delayDebounce = setTimeout(() => {
+      loadRecipes();
+    }, 350);
+
+    return () => clearTimeout(delayDebounce);
   }, [loadRecipes]);
 
   const handleSearchSubmit = () => {
@@ -109,35 +115,6 @@ export const HomeScreen: React.FC = () => {
 
   const renderHeader = () => (
     <View style={styles.headerComponent}>
-      <View
-        style={[
-          styles.searchContainer,
-          { backgroundColor: colors.card, borderColor: colors.border },
-        ]}
-      >
-        <Ionicons
-          name="search"
-          size={20}
-          color={colors.textMuted}
-          style={styles.searchIcon}
-        />
-        <TextInput
-          style={[styles.searchInput, { color: colors.textPrimary }]}
-          placeholder="Cari masakan Indonesia (cth: Rendang, Ayam Betutu)..."
-          placeholderTextColor={colors.textMuted}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          onSubmitEditing={handleSearchSubmit}
-          returnKeyType="search"
-          clearButtonMode="while-editing"
-        />
-        {searchQuery.length > 0 && (
-          <TouchableOpacity onPress={handleClearSearch} style={styles.clearButton}>
-            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
-          </TouchableOpacity>
-        )}
-      </View>
-
       <View style={styles.sectionHeader}>
         <Text style={[styles.sectionTitle, { color: colors.textPrimary }]}>
           Kategori Masakan
@@ -196,9 +173,45 @@ export const HomeScreen: React.FC = () => {
             Resep<Text style={{ color: colors.primary }}>KU</Text>
           </Text>
         </View>
+
         <Text style={[styles.brandTagline, { color: colors.textSecondary }]}>
           Katalog Resep Kuliner Indonesia
         </Text>
+      </View>
+
+      {/* Kolom Pencarian Tetap (Tidak Ikut Hilang Saat Loading) */}
+      <View
+        style={[
+          styles.searchContainer,
+          {
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+            marginTop: 12,
+            marginBottom: 4,
+          },
+        ]}
+      >
+        <Ionicons
+          name="search"
+          size={20}
+          color={colors.textMuted}
+          style={styles.searchIcon}
+        />
+        <TextInput
+          style={[styles.searchInput, { color: colors.textPrimary }]}
+          placeholder="Cari masakan Indonesia (cth: Rendang, Ayam Betutu)..."
+          placeholderTextColor={colors.textMuted}
+          value={searchQuery}
+          onChangeText={setSearchQuery}
+          onSubmitEditing={handleSearchSubmit}
+          returnKeyType="search"
+          clearButtonMode="while-editing"
+        />
+        {searchQuery.length > 0 && (
+          <TouchableOpacity onPress={handleClearSearch} style={styles.clearButton}>
+            <Ionicons name="close-circle" size={18} color={colors.textMuted} />
+          </TouchableOpacity>
+        )}
       </View>
 
       {isLoading && !isRefreshing ? (
@@ -211,12 +224,16 @@ export const HomeScreen: React.FC = () => {
         />
       ) : (
         <FlatList
+          key={`home-grid-${numColumns}`}
           data={recipes}
+          numColumns={numColumns}
           keyExtractor={(item) => String(item.idMeal)}
           renderItem={({ item }) => (
-            <RecipeCard meal={item} onPress={() => handleRecipePress(item)} />
+            <View style={{ flex: 1 / numColumns }}>
+              <RecipeCard meal={item} onPress={() => handleRecipePress(item)} />
+            </View>
           )}
-          ListHeaderComponent={renderHeader}
+          ListHeaderComponent={renderHeader()}
           ListEmptyComponent={renderEmptyComponent}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
@@ -263,7 +280,7 @@ const styles = StyleSheet.create({
     paddingBottom: 24,
   },
   headerComponent: {
-    paddingTop: 12,
+    paddingTop: 4,
   },
   searchContainer: {
     flexDirection: 'row',
